@@ -46,7 +46,18 @@ section[data-testid="stSidebar"] > div { padding-top: 1.5rem; }
 .stApp, .stApp p, .stApp label, .stApp [data-testid="stMarkdownContainer"],
 .stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stWidgetLabel"] { color: #334155; }
 .stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: #172b45; }
-.stApp [data-testid="stMarkdownContainer"], .stApp [data-testid="stCaptionContainer"] { text-align: right; }
+.stApp [data-testid="stMarkdownContainer"], .stApp [data-testid="stCaptionContainer"] {
+        direction: rtl !important; text-align: right !important; }
+.stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"],
+.stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"] p,
+.stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"] li,
+.stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"] h1,
+.stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"] h2,
+.stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"] h3 {
+        direction: rtl !important; text-align: right !important; }
+.stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"] ol,
+.stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"] ul {
+        direction: rtl !important; padding-inline-start: 1.8rem; padding-inline-end: 0; }
 .stApp input, .stApp textarea, .stApp [data-baseweb="select"] > div { text-align: right; }
 .stApp [data-testid="stAlert"] { direction: rtl; text-align: right; }
 .stApp [data-testid="stExpander"], .stApp [data-testid="stForm"] {
@@ -88,8 +99,9 @@ div[data-testid="stMetricDelta"] { font-size: .8rem; }
 .banner.bad { background: #fff0ef; border: 1px solid #f1c7c3; color: #9b3933; }
 .summary-box { padding: 15px 20px; margin: 0 0 18px; border: 1px solid #dce9e5;
         border-right: 4px solid #0f9d7a; border-radius: 14px; background: #ffffff;
-        box-shadow: 0 6px 18px rgba(31,55,80,.04); line-height: 1.85; }
-.summary-box p { margin: 5px 0; color: #334155; }
+        box-shadow: 0 6px 18px rgba(31,55,80,.04); line-height: 1.85;
+        direction: rtl; text-align: right; unicode-bidi: plaintext; }
+.summary-box p { margin: 5px 0; color: #334155; direction: rtl; text-align: right; unicode-bidi: plaintext; }
 .summary-box .summary-footnote { margin-top: 12px; padding-top: 10px; border-top: 1px solid #edf1f5;
         color: #64748b; font-size: .88rem; }
 .risk { padding: 20px 22px; border-radius: 18px; font-size: 1rem; line-height: 1.9; }
@@ -98,7 +110,24 @@ div[data-testid="stMetricDelta"] { font-size: .8rem; }
 .risk.high { background: #fff0ef; border: 1px solid #f1c7c3; color: #9b3933; }
 button[kind="primary"] { background: #0f9d7a !important; color:#ffffff !important;
         font-weight: 800 !important; border: 0 !important; box-shadow: 0 6px 16px rgba(15,157,122,.18); }
-button[kind="primary"]:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.stApp button[kind="primary"], .stApp button[kind="primary"] * {
+        color: #ffffff !important; }
+.stApp button[kind="secondary"], .stApp button[kind="tertiary"],
+.stApp div[data-testid="stDownloadButton"] button {
+        background: #edf3f8 !important; color: #1e293b !important;
+        border: 1px solid #cbd8e4 !important; font-weight: 650 !important; }
+.stApp button[kind="secondary"] *, .stApp button[kind="tertiary"] *,
+.stApp div[data-testid="stDownloadButton"] button * { color: #1e293b !important; }
+.stApp button { direction: rtl; }
+.stApp button[kind="primary"]:hover { background: #08785e !important; transform: translateY(-1px); }
+.stApp button[kind="secondary"]:hover, .stApp button[kind="tertiary"]:hover,
+.stApp div[data-testid="stDownloadButton"] button:hover { background: #dce8f1 !important; }
+.stApp button:disabled { opacity: .62; cursor: not-allowed; }
+.tab-intro { margin: 0 0 18px; padding: 14px 18px; border: 1px solid #d5e4ef;
+        border-right: 4px solid #397db8; border-radius: 14px; background: #eef5fa;
+        color: #24364b; line-height: 1.85; direction: rtl; text-align: right; }
+.tab-intro strong { display: block; margin-bottom: 4px; color: #1b4e73; font-size: 1rem; }
+.tab-intro p { margin: 0; color: #334155 !important; }
 .stTabs [data-baseweb="tab-list"] { gap: 6px; border-bottom: 1px solid #dce5ee; direction: rtl; flex-wrap: wrap; }
 .stTabs [data-baseweb="tab"] { min-height: 46px; padding: 0 14px; font-weight: 650; color: #5e7085;
         background: #ffffff; border: 1px solid #e0e8f0; border-radius: 12px 12px 0 0; }
@@ -404,6 +433,13 @@ def render_user_guide():
         )
 
 
+def render_tab_intro(text):
+    st.markdown(
+        f'<div class="tab-intro"><strong>ℹ️ ملخص هذا التبويب</strong><p>{escape(text)}</p></div>',
+        unsafe_allow_html=True,
+    )
+
+
 def color_map(primary, apps):
     cm, i = {primary: ACCENT}, 0
     for a in apps:
@@ -677,6 +713,10 @@ t1, t2, t3, t4, t5, t6 = st.tabs([
 
 # ---- Dashboard (Requirement 4) --------------------------------------------
 with t1:
+    render_tab_intro(
+        "يعرض الجدول عدد المراجعات ومتوسط النجوم ونسبة الشكاوى لكل تطبيق. الشكوى الحرجة تقييمها نجمة أو نجمتان؛ "
+        "قارني النسب لا الأعداد فقط لأن أحجام العينات قد تختلف. الرسوم توضح التقييمات، وفئات الشكاوى المطابقة لكلمات مفتاحية، وتوزيع النجوم."
+    )
     st.markdown("### تفاصيل السوق")
     st.caption("تفاصيل المقارنة بين التطبيق الرئيسي والمنافسين المختارين.")
     st.markdown("#### جدول مقارنة التطبيقات")
@@ -724,6 +764,11 @@ with t1:
 
 # ---- Benchmark (Requirement 3) --------------------------------------------
 with t2:
+    render_tab_intro(
+        "يقارن هذا القسم نموذج الانحدار اللوجستي بالغابة العشوائية على جزء اختبار منفصل. الدقة تقيس صحة التوقعات عمومًا، "
+        "والإحكام يوضح مدى صحة الإنذارات، والاستدعاء يوضح كم شكوى حرجة اكتشفها النموذج. مصفوفة الالتباس تقارن الفعلي بالمتوقع، "
+        "والرسم الأخير يرتب العوامل التي أثرت في النموذج المختار؛ هذه المقاييس تقديرية وقد تختلف على بيانات جديدة."
+    )
     if res is None:
         st.error("لا توجد مراجعات حرجة وغير حرجة كافية لتدريب النماذج. زيدي عدد المراجعات أو اختاري تطبيقات أخرى.")
     else:
@@ -758,6 +803,11 @@ with t2:
 
 # ---- Live triage (Requirement 4) ------------------------------------------
 with t3:
+    render_tab_intro(
+        "أدخلي نص مراجعة جديدة، وعدد الإعجابات وساعة النشر إن توفرت، ثم اضغطي «حلّلي مستوى الخطورة». "
+        "يعرض المؤشر احتمال تصنيفها شكوى حرجة، ويقسمه إلى منخفض (أقل من 35%) أو متوسط (35% إلى أقل من 65%) أو مرتفع (65% فأكثر). "
+        "التوصيات تساعد على المتابعة لكنها لا تثبت صحة الشكوى؛ راجعي النص يدويًا."
+    )
     if res is None:
         st.error("لا يتوفر نموذج مدرّب لهذا الاختيار.")
     else:
@@ -794,6 +844,10 @@ with t3:
 
 # ---- Executive report (Requirement 5) --------------------------------------
 with t4:
+    render_tab_intro(
+        "أنشئي تقريرًا يلخص المقارنة وفئات الشكاوى للعينة الحالية. عند توفر مفتاح Gemini الاختياري يستخدمه التقرير؛ "
+        "وإلا يظهر ملخص محلي دون إنشاء محتوى بالذكاء الاصطناعي. يمكنك قراءة التقرير هنا وتنزيله كملف TXT."
+    )
     key = get_api_key()
     st.markdown("أنشئي تقريرًا مقارنًا باللغة العربية باستخدام **Gemini Flash**.")
     if st.button("✨ إنشاء التقرير التنفيذي", type="primary"):
@@ -811,6 +865,10 @@ with t4:
 
 # ---- Data ------------------------------------------------------------------
 with t5:
+    render_tab_intro(
+        "هذا جدول المراجعات التي جُمعت بعد إزالة التكرار وتجهيز المؤشرات. «شكوى حرجة» تعني تقييمًا من نجمة أو نجمتين، "
+        "وبقية الأعمدة تلخص خصائص النص والتوقيت. النص الأصلي لا يُترجم؛ استخدمي زر التنزيل لحفظ الجدول بصيغة CSV."
+    )
     st.caption("تعرض نصوص المراجعات بلغتها الأصلية كما وردت من Google Play؛ لا تتم ترجمة نص المراجعة تلقائيًا.")
     show = df[["app_name", "score", "critical", "likes", "text_len", "word_count", "exclam_count", "crash_kw_count", "caps_ratio", "hour", "at", "content"]].rename(columns={
         "app_name": "التطبيق",
@@ -832,6 +890,11 @@ with t5:
 
 # ---- Complaint trend alerts -----------------------------------------------
 with t6:
+    render_tab_intro(
+        "الرسم يبين نسبة المراجعات الحرجة أسبوعيًا. الجدول يقارن آخر 7 أيام بحسب تاريخ أحدث مراجعة بالـ7 أيام السابقة؛ "
+        "يلزم 5 مراجعات على الأقل في كل فترة، ويظهر التنبيه إذا زادت النسبة 10 نقاط مئوية أو أكثر. "
+        "«بيانات غير كافية» تعني أن المقارنة غير ممكنة، ولا تعني أن الشكاوى مستقرة."
+    )
     st.markdown("تابعي تغيّر الشكاوى الحرجة بمرور الوقت لاكتشاف أي ارتفاع مفاجئ.")
     st.caption(
         "يجمع الرسم المراجعات حسب الأسبوع. يقارن الجدول آخر 7 أيام بالسبعة السابقة، "
