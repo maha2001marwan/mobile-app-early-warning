@@ -1,148 +1,145 @@
-# AppPulse | منصة تحليل مراجعات التطبيقات والمنافسين
+# Rasd | رصد
 
-منصة تفاعلية مبنية باستخدام **Streamlit** لتحليل مراجعات تطبيقات Google Play، ومقارنة مؤشرات الشكاوى بين تطبيق رئيسي ومنافسيه، ورصد المراجعات الحرجة. يمكن استخدام نموذج تعلم آلي لتقدير خطورة مراجعة جديدة، وإنشاء تقرير تنفيذي باللغة العربية.
+**Mobile App Review Intelligence & Competitor Analysis**
 
-<<<<<<< HEAD
+Rasd is a Streamlit dashboard for analyzing Google Play reviews, comparing an app with its competitors, surfacing critical-review signals, and turning user feedback into product priorities.
 
-=======
->>>>>>> 075b9d6bd27e52175e1a074da1e27ad3076186d3
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-FF4B4B?logo=streamlit&logoColor=white) ![Google Play](https://img.shields.io/badge/Data-Google%20Play-414141?logo=googleplay&logoColor=white)
 
-**التطبيق المنشور:** [AppPulse على Streamlit]()  
-**مجموعة العرض الافتراضية:** Uber Eats وDoorDash وGrubhub وDeliveroo.
+## Application Preview
 
----
+![Rasd application preview](assets/screenshots/app-preview.png)
 
-## المحتويات
+The Arabic RTL interface guides users through selecting a country, searching for apps, choosing competitors, and reviewing the analysis. The image above shows the real application landing page; dashboards and reports appear after running an analysis.
 
-- [ما الذي يقدمه التطبيق؟](#ما-الذي-يقدمه-التطبيق)
-- [رحلة تحليل البيانات](#رحلة-تحليل-البيانات)
-- [التقنيات المستخدمة](#التقنيات-المستخدمة)
-- [متطلبات التشغيل](#متطلبات-التشغيل)
-- [التشغيل محليًا](#التشغيل-محليًا)
-- [استخدام التطبيق](#استخدام-التطبيق)
-- [إعداد التقرير الذكي](#إعداد-التقرير-الذكي)
-- [نشر التطبيق على Streamlit Community Cloud](#نشر-التطبيق-على-streamlit-community-cloud)
-- [حدود التحليل والتنبيهات](#حدود-التحليل-والتنبيهات)
-- [هيكل المشروع](#هيكل-المشروع)
+## Key Features
 
-## ما الذي يقدمه التطبيق؟
+- Search Google Play and select one primary app and two to four competitors.
+- Collect and prepare available recent reviews for the selected country.
+- Compare Logistic Regression and Random Forest using accuracy, precision, recall, and confusion matrices.
+- Compare average ratings and the share of reviews classified as critical.
+- Triage a new review with a model-estimated risk and follow-up suggestions.
+- Review weekly complaint trends and see an early-warning signal when the configured threshold is met.
+- Generate a structured Arabic executive report with Gemini when an API key is configured; otherwise, use the local summary.
+- Download the executive report as a formatted Arabic PDF or TXT, and download cleaned review data as CSV.
+- Read a practical summary at the end of each analysis tab.
 
-- البحث عن التطبيقات في Google Play واختيار تطبيق رئيسي ومنافسين للمقارنة.
-- جلب أحدث المراجعات المتاحة للتطبيقات المختارة وتنظيف البيانات وتجهيزها للتحليل.
-- مقارنة **Logistic Regression** و**Random Forest** باستخدام مقاييس الدقة والإحكام والاستدعاء ومصفوفة الالتباس.
-- عرض متوسط التقييم ونسبة المراجعات الحرجة وتوزيع التقييمات وفئات الشكاوى.
-- لوحة معلومات محدثة ببطاقات مؤشرات رئيسية وجدول مقارنة مباشر بين التطبيقات.
-- تقدير احتمال كون مراجعة جديدة حرجة، مع مستوى خطورة وإجراءات متابعة مقترحة.
-- عرض اتجاه الشكاوى حسب الأسبوع ومقارنة آخر سبعة أيام بالفترة السابقة.
-- إنشاء تقرير تنفيذي باللغة العربية عند إعداد مفتاح Gemini، أو عرض ملخص محلي عند عدم توفره.
-- تنزيل البيانات المعالجة بصيغة CSV والتقرير بصيغة TXT.
+Arabic reviews are requested for Saudi Arabia, the UAE, Egypt, Jordan, and Palestine when Google Play makes them available.
 
-تتضمن الأسواق العربية **السعودية والإمارات ومصر والأردن**؛ يطلب التطبيق المراجعات العربية لهذه الأسواق عند توفرها. ويمكن اختيار الأسواق الأخرى لجلب مراجعاتها باللغة الإنجليزية.
+## Project Workflow
 
-## رحلة تحليل البيانات
+![Rasd analysis workflow](assets/pipeline.svg)
 
-1. **اختيار السوق والتطبيقات:** تحديد بلد متجر Google Play، والبحث عن التطبيقات، ثم اختيار التطبيق الرئيسي وما بين منافسين اثنين وأربعة.
-2. **جمع المراجعات:** جلب المراجعات الأحدث ضمن العدد المحدد لكل تطبيق، ثم دمج النتائج وإزالة المراجعات المكررة أو الفارغة.
-3. **تجهيز البيانات:** استخراج ميزات مثل طول النص، وعدد الكلمات، وعلامات التعجب، والإعجابات، وكلمات الأعطال، ونسبة الأحرف الكبيرة، وساعة النشر.
-4. **تحديد الفئة المستهدفة:** تُعد المراجعة حرجة إذا كان تقييمها **نجمتين أو أقل**.
-5. **تدريب النماذج ومقارنتها:** تقسيم البيانات إلى تدريب واختبار بنسبة 80/20 مع الحفاظ على نسب الفئات، ثم مقارنة النموذجين واختيار الأعلى استدعاءً، والاستعانة بالإحكام لكسر التعادل.
-6. **عرض النتائج:** إظهار مؤشرات المقارنة والرسوم، ثم إتاحة تقييم مراجعة جديدة وإنشاء تقرير قابل للتنزيل.
+## Project Structure
 
-## التقنيات المستخدمة
+The Streamlit interface and analysis workflow live in `app.py`; `report_export.py` builds the Arabic PDF download.
 
-| المجال | الأدوات |
-|---|---|
-| واجهة التطبيق | Streamlit |
-| جمع المراجعات | `google-play-scraper` |
-| معالجة البيانات | pandas وNumPy |
-| تعلم الآلة | scikit-learn |
-| الرسوم التفاعلية | Plotly |
-| التقرير التوليدي الاختياري | Gemini 2.5 Flash عبر `google-genai`، مع نماذج بديلة عند تعذّر توفره |
-
-## متطلبات التشغيل
-
-- Python بإصدار متوافق مع الحزم الموجودة في [`requirements.txt`](./requirements.txt).
-- اتصال بالإنترنت للبحث وجلب المراجعات وإنشاء تقرير Gemini.
-- مفتاح Gemini API اختياري؛ بقية التحليل لا تتطلبه.
-
-## التشغيل محليًا
-
-افتحي الطرفية في مجلد المشروع ونفّذي:
-
-```bash
-python -m venv .venv
+```text
+mobile-app-early-warning/
+├── app.py
+├── report_export.py
+├── requirements.txt
+├── README.md
+├── docs/
+│   └── project-proposal.txt
+├── tests/
+│   └── test_report_export.py
+└── assets/
+    ├── architecture.svg
+    ├── fonts/
+    │   ├── NotoSansArabic-Bold.ttf
+    │   ├── NotoSansArabic-Regular.ttf
+    │   └── OFL.txt
+    ├── pipeline.svg
+    └── screenshots/
+        └── app-preview.png
 ```
 
-فعّلي البيئة الافتراضية، ثم ثبّتي الاعتماديات وشغّلي التطبيق:
+## Project Architecture
 
-```bash
+![Rasd project architecture](assets/architecture.svg)
+
+The Streamlit app coordinates review retrieval and analysis. `report_export.py` shapes Arabic text and formats the PDF with an embedded Noto Sans Arabic font. Gemini is optional; the dashboard can still present its local summary without an API key.
+
+## Technology Stack
+
+| Area | Technology |
+| --- | --- |
+| Interface | Streamlit |
+| Review collection | `google-play-scraper` |
+| Data processing | pandas, NumPy |
+| Machine learning | scikit-learn |
+| Charts | Plotly |
+| Optional AI reporting | Gemini via `google-genai` |
+| PDF export | ReportLab, Arabic reshaping and bidirectional text |
+
+## Machine Learning Approach
+
+Reviews rated one or two stars are labeled critical; reviews rated three to five stars are labeled non-critical. Logistic Regression and Random Forest are evaluated on a train/test split. The model with the higher recall is selected (precision breaks ties), because failing to surface a critical complaint can be costly. Metrics depend on the collected sample and do not guarantee production reliability.
+
+## Local Setup
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/maha2001marwan/mobile-app-early-warning.git
+cd mobile-app-early-warning
+```
+
+### 2. Create and activate a virtual environment
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
+
+```powershell
 pip install -r requirements.txt
+```
+
+### 4. Configure Gemini (optional)
+
+To enable AI-assisted reporting, add your key to Streamlit secrets in `.streamlit/secrets.toml`:
+
+```toml
+GEMINI_API_KEY = "your-api-key"
+```
+
+Keep this file out of Git and configure the key using the hosting platform's secret manager when deploying. The key is optional; the application can display its local summary without it.
+
+### 5. Run Rasd
+
+```powershell
 streamlit run app.py
 ```
 
-بعد التشغيل، افتحي عنوان التطبيق المحلي الذي تعرضه Streamlit في الطرفية.
+## Deployment
 
-## استخدام التطبيق
+Rasd can be deployed on [Streamlit Community Cloud](https://share.streamlit.io/). Create an app from this repository, select the deployment branch and `app.py` as the entry point, then add `GEMINI_API_KEY` under the app's **Secrets** settings if AI-assisted reporting is needed. Review the deployed app after publishing to confirm external review collection is available.
 
-1. اختاري بلد متجر Google Play.
-2. ابحثي عن التطبيق المطلوب، ثم حدديه كتطبيقك الرئيسي.
-3. اختاري من القائمة **منافسين اثنين إلى أربعة**.
-4. حددي عدد المراجعات المراد جلبها لكل تطبيق واضغطي **ابدأ التحليل**.
-5. استعرضي علامات التبويب:
-   - **لوحة المعلومات:** بطاقات مؤشرات الأداء، وجدول مقارنة، ورسوم توضح التقييمات والشكاوى.
-   - **مقارنة النماذج:** نتائج النماذج ومصفوفات الالتباس وأهمية الميزات.
-   - **تقييم المراجعات:** أدخلي نصًا واحصلي على تقدير الخطورة والتوصيات.
-   - **التقرير التنفيذي:** أنشئي التقرير الذكي أو اطلعي على الملخص المحلي.
-   - **البيانات:** راجعي البيانات المعالجة ونزّليها بصيغة CSV.
-   - **تنبيهات الاتجاهات:** قارني نسبة الشكاوى الحرجة بين الفترات الزمنية.
+## Interpreting Results and Limitations
 
-### كيف تُفهم مقاييس النموذج؟
+Rasd is an exploratory decision-support prototype. Results are based on the reviews successfully retrieved for the selected market and should be checked against the original reviews before making product decisions.
 
-- **الدقة (Accuracy):** نسبة التوقعات الصحيحة من جميع التوقعات.
-- **الإحكام (Precision):** نسبة المراجعات الحرجة الصحيحة من المراجعات التي صنّفها النموذج على أنها حرجة.
-- **الاستدعاء (Recall):** نسبة المراجعات الحرجة التي نجح النموذج في اكتشافها من جميع المراجعات الحرجة الفعلية.
+- Critical labels are derived from star ratings, not verified incident reports.
+- Keyword features may miss alternate wording, misspellings, context, and languages.
+- Model metrics and triage probabilities depend on the collected sample and evaluation split; predictions are estimates, not diagnoses.
+- Weekly trends are calculated from the current collection and are not a persistent historical record across runs.
+- Early-warning changes are signals for review, not statistical proof or evidence of causation.
+- Gemini suggestions are generated from supplied summaries and a limited review sample; they do not confirm technical faults.
+- Google Play collection and Gemini reporting rely on external services and network availability.
+- Arabic review availability in Palestine and other supported markets depends on Google Play's returned results.
 
-يُفضّل التطبيق الاستدعاء عند اختيار النموذج لأن عدم اكتشاف شكوى حرجة قد يكون أكثر كلفة من إرسال إنذار يحتاج إلى مراجعة بشرية.
+## Security
 
-## إعداد التقرير الذكي
+- Never hard-code or commit API keys.
+- Use Streamlit secrets locally and the hosting provider's secret manager in deployment.
+- Avoid supplying confidential information to external services.
 
-يمكن إنشاء التقرير التنفيذي باستخدام Gemini 2.5 Flash. أضيفي المفتاح إلى أسرار Streamlit أو إلى متغير بيئة باسم `GEMINI_API_KEY`. يحاول التطبيق استخدام نماذج بديلة إذا تعذّر توفر النموذج الأساسي. لا تضعي المفتاح مباشرة في ملفات المشروع أو مستودع GitHub.
+## Credits
 
-مثال على ملف أسرار Streamlit:
+Rasd was developed as a Data Science and AI Applications project. Google Play review retrieval and optional Gemini reporting depend on external services.
 
-```toml
-GEMINI_API_KEY = "ضعي_مفتاحك_هنا"
-```
-
-إذا لم يتوفر المفتاح أو تعذّر الاتصال بالخدمة، يعرض التطبيق ملخصًا محليًا بدلًا من التقرير التوليدي.
-
-## نشر التطبيق على Streamlit Community Cloud
-
-1. ارفعي ملفات المشروع إلى مستودع GitHub تملكين صلاحية استخدامه.
-2. من [Streamlit Community Cloud](https://share.streamlit.io/) أنشئي تطبيقًا جديدًا وحددي المستودع والفرع وملف `app.py`.
-3. إذا رغبتِ في تفعيل التقرير الذكي، أضيفي `GEMINI_API_KEY` في إعدادات **Secrets** الخاصة بالتطبيق.
-4. ابدئي النشر واختبري البحث وجلب المراجعات والرسوم والتنزيل من الرابط المنشور.
-
-**تنبيه أمني:** لا ترفعي مفاتيح API أو كلمات المرور إلى GitHub. خزّني الأسرار في إعدادات المنصة أو في متغيرات البيئة.
-
-## حدود التحليل والتنبيهات
-
-- تُجلب أحدث المراجعات المتاحة وقت تشغيل التحليل؛ النتائج تمثل هذه العينة وليست بالضرورة كامل مراجعات التطبيق.
-- تُحسب الشكوى الحرجة اعتمادًا على التقييم (نجمتان أو أقل)، وليس على حكم بشري لمحتوى كل مراجعة.
-- تصنيف فئات الشكوى يعتمد على مطابقة كلمات مفتاحية عربية وإنجليزية؛ لا يمثّل تحليلًا لغويًا شاملًا أو ترجمة آلية.
-- يجري تطبيع بعض أشكال الحروف العربية وعلامات التشكيل لتحسين مطابقة الكلمات المفتاحية، لكن اللهجات والتعبيرات غير المدرجة قد لا تُصنّف.
-- يبقى نص المراجعة بلغته الأصلية، ولا يترجمه التطبيق تلقائيًا.
-- تعرض صفحة الاتجاهات المراجعات الموجودة في مجموعة البيانات الحالية، ولا تحفظ سجلًا تاريخيًا مستقلًا بين مرات تشغيل التطبيق.
-- يقارن التنبيه آخر سبعة أيام بالسبعة السابقة، ويحتاج إلى خمس مراجعات على الأقل في كل فترة. يظهر التنبيه عند زيادة نسبة الشكاوى الحرجة بمقدار **10 نقاط مئوية أو أكثر**.
-- التنبيه إشارة للمراجعة والمتابعة، وليس اختبارًا للدلالة الإحصائية أو إثباتًا لسبب الزيادة.
-- قد تتأثر النتائج بتوفر بيانات Google Play والاتصال والبلد المختار. استخدمي النتائج كمؤشر مساعد، وراجعي المراجعات الأصلية قبل اتخاذ قرار.
-
-## هيكل المشروع
-
-```text
-.
-├── app.py             # واجهة Streamlit ومنطق التحليل
-├── requirements.txt   # الاعتماديات
-├── README.md          # دليل المشروع
-└── proposal.txt       # نص العرض التعريفي
-```
+**Rasd — turning app reviews into clearer product priorities.**

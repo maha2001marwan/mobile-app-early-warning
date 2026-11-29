@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="title description">
+  <title id="title">Rasd analysis workflow</title>
+  <desc id="description">Choose a market and apps, collect and prepare reviews, compare models and apps, then review summaries or generate an optional AI report.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fbff"/>
+      <stop offset="1" stop-color="#eef6f7"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#159b83"/>
+    </marker>
+    <style>
+      .title{font:700 26px Arial,sans-serif;fill:#17334b}
+      .label{font:700 17px Arial,sans-serif;fill:#17334b}
+      .sub{font:14px Arial,sans-serif;fill:#52687a}
+      .node{fill:#fff;stroke:#dbe7ed;stroke-width:2}
+      .edge{stroke:#159b83;stroke-width:3;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1200" height="340" rx="22" fill="url(#background)"/>
+  <text x="600" y="46" text-anchor="middle" class="title">Rasd · From app reviews to product priorities</text>
+  <g>
+    <rect x="36" y="115" width="170" height="105" rx="16" class="node"/>
+    <text x="121" y="153" text-anchor="middle" class="label">Choose market</text>
+    <text x="121" y="179" text-anchor="middle" class="sub">and apps</text>
+    <path d="M208 168H246" class="edge"/>
+    <rect x="254" y="115" width="170" height="105" rx="16" class="node"/>
+    <text x="339" y="153" text-anchor="middle" class="label">Collect reviews</text>
+    <text x="339" y="179" text-anchor="middle" class="sub">Google Play</text>
+    <path d="M426 168H464" class="edge"/>
+    <rect x="472" y="115" width="170" height="105" rx="16" class="node"/>
+    <text x="557" y="153" text-anchor="middle" class="label">Prepare data</text>
+    <text x="557" y="179" text-anchor="middle" class="sub">clean and engineer features</text>
+    <path d="M644 168H682" class="edge"/>
+    <rect x="690" y="115" width="170" height="105" rx="16" class="node"/>
+    <text x="775" y="153" text-anchor="middle" class="label">Analyze</text>
+    <text x="775" y="179" text-anchor="middle" class="sub">models, apps, trends</text>
+    <path d="M862 168H900" class="edge"/>
+    <rect x="908" y="115" width="255" height="105" rx="16" class="node"/>
+    <text x="1035" y="153" text-anchor="middle" class="label">Understand and act</text>
+    <text x="1035" y="179" text-anchor="middle" class="sub">summaries · triage · optional AI report</text>
+  </g>
+  <text x="600" y="285" text-anchor="middle" class="sub">Export cleaned data as CSV and the formatted executive report as PDF or TXT</text>
+</svg>

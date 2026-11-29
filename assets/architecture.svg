@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="520" viewBox="0 0 1120 520" role="img" aria-labelledby="title description">
+  <title id="title">Rasd project architecture</title>
+  <desc id="description">A Streamlit application in app.py coordinates Google Play review retrieval, data analysis, optional Gemini reporting, and downloadable outputs.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fbff"/>
+      <stop offset="1" stop-color="#eef6f7"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#159b83"/>
+    </marker>
+    <style>
+      .title{font:700 26px Arial,sans-serif;fill:#17334b}
+      .label{font:700 18px Arial,sans-serif;fill:#17334b}
+      .sub{font:14px Arial,sans-serif;fill:#52687a}
+      .node{fill:#fff;stroke:#dbe7ed;stroke-width:2}
+      .core{fill:#eaf7f4;stroke:#159b83;stroke-width:2}
+      .edge{stroke:#159b83;stroke-width:3;fill:none;marker-end:url(#arrow)}
+      .optional{stroke-dasharray:8 7}
+    </style>
+  </defs>
+  <rect width="1120" height="520" rx="22" fill="url(#background)"/>
+  <text x="560" y="52" text-anchor="middle" class="title">Rasd · Application architecture</text>
+
+  <rect x="55" y="190" width="190" height="110" rx="16" class="node"/>
+  <text x="150" y="232" text-anchor="middle" class="label">User</text>
+  <text x="150" y="260" text-anchor="middle" class="sub">Streamlit browser interface</text>
+
+  <path d="M247 245H324" class="edge"/>
+  <rect x="332" y="160" width="245" height="170" rx="18" class="core"/>
+  <text x="454" y="205" text-anchor="middle" class="label">app.py</text>
+  <text x="454" y="237" text-anchor="middle" class="sub">UI · review workflow</text>
+  <text x="454" y="262" text-anchor="middle" class="sub">analysis · report display</text>
+  <text x="454" y="287" text-anchor="middle" class="sub">session state · CSV/TXT downloads</text>
+
+  <path d="M579 195H675" class="edge"/>
+  <path d="M579 245H675" class="edge"/>
+  <path d="M579 295H675" class="edge optional"/>
+
+  <rect x="683" y="125" width="365" height="90" rx="15" class="node"/>
+  <text x="865" y="160" text-anchor="middle" class="label">Google Play</text>
+  <text x="865" y="187" text-anchor="middle" class="sub">Public app details and available reviews</text>
+
+  <rect x="683" y="215" width="365" height="90" rx="15" class="node"/>
+  <text x="865" y="250" text-anchor="middle" class="label">Analysis libraries</text>
+  <text x="865" y="277" text-anchor="middle" class="sub">pandas · NumPy · scikit-learn · Plotly</text>
+
+  <rect x="683" y="305" width="365" height="90" rx="15" class="node"/>
+  <text x="865" y="340" text-anchor="middle" class="label">Gemini (optional)</text>
+  <text x="865" y="367" text-anchor="middle" class="sub">Arabic AI-assisted executive report</text>
+
+  <path d="M455 332V405" class="edge"/>
+  <rect x="332" y="413" width="245" height="75" rx="15" class="node"/>
+  <text x="454" y="444" text-anchor="middle" class="label">report_export.py</text>
+  <text x="454" y="468" text-anchor="middle" class="sub">Arabic shaping · formatted PDF</text>
+
+  <text x="865" y="445" text-anchor="middle" class="sub">Dashed connector = optional service</text>
+</svg>

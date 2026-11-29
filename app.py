@@ -1,5 +1,5 @@
 """
-AppPulse - Early Warning System & Dynamic Competitor Intelligence for Mobile Apps
+Rasd - Early Warning System & Dynamic Competitor Intelligence for Mobile Apps
 Live search -> scrape -> feature engineering -> model benchmark -> dashboard -> triage -> Gemini report
 """
 import os
@@ -12,7 +12,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from google_play_scraper import Sort, reviews, search
+from google_play_scraper import Sort, app as google_play_app, reviews, search
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, confusion_matrix, precision_score, recall_score
@@ -20,10 +20,12 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from report_export import PDFReportError, build_executive_pdf
+
 # ----------------------------------------------------------------------------
 # Page + theme
 # ----------------------------------------------------------------------------
-st.set_page_config(page_title="AppPulse | تحليل التطبيقات والمنافسين", page_icon="📡", layout="wide")
+st.set_page_config(page_title="رصد (Rasd) | تحليل التطبيقات والمنافسين", page_icon="📡", layout="wide")
 
 ACCENT = "#0F9D7A"
 COMP_COLORS = ["#7562C7", "#D96B4D", "#397DB8", "#C28A19"]
@@ -40,14 +42,55 @@ html, body, [class*="css"] { font-family: 'Noto Sans Arabic', 'Inter', sans-seri
 :root { color-scheme: light; }
 .stApp { direction: rtl; text-align: right; background: #f4f7fb; color: #233247; }
 div[data-testid="stAppViewContainer"] { direction: rtl; }
-.block-container { max-width: 1500px; padding-top: 2rem; padding-bottom: 3rem; }
+.block-container { max-width: 1420px; padding-top: 2rem; padding-bottom: 3rem; }
 section[data-testid="stSidebar"] { background: #ffffff; border-left: 1px solid #e1e8f0; }
-section[data-testid="stSidebar"] > div { padding-top: 1.5rem; }
+section[data-testid="stSidebar"] > div { padding: 1.2rem .9rem 2rem; }
+section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color: #64748b; }
+section[data-testid="stSidebar"] h4 {
+        padding-right: .65rem; border-right: 3px solid #0f9d7a; margin-top: 1.5rem; color: #08785e; }
+.sidebar-brand { display: grid; justify-items: center; gap: .3rem; padding: 1rem .5rem 1.3rem;
+        margin: 0 0 1.2rem; border-bottom: 1px solid #e1e8f0; text-align: center; }
+.sidebar-logo { display: grid; place-items: center; width: 54px; height: 54px; margin-bottom: .35rem;
+        border-radius: 18px; color: #08785e; background: #e4f5ef; font-size: 1.7rem;
+        box-shadow: 0 8px 18px rgba(15,157,122,.12); }
+.sidebar-brand strong { color: #172b45; font-size: 1.2rem; letter-spacing: .2px; }
+.sidebar-brand small { color: #64748b; font-size: .78rem; }
 .stApp, .stApp p, .stApp label, .stApp [data-testid="stMarkdownContainer"],
 .stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stWidgetLabel"] { color: #334155; }
 .stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: #172b45; }
 .stApp [data-testid="stMarkdownContainer"], .stApp [data-testid="stCaptionContainer"] {
         direction: rtl !important; text-align: right !important; }
+.st-key-executive-report {
+        direction: rtl; text-align: right; background: #ffffff; border: 1px solid #dce7ed;
+        border-radius: 18px; padding: 1.2rem 1.5rem; box-shadow: 0 8px 22px rgba(31,55,80,.05); }
+.st-key-executive-report [data-testid="stMarkdownContainer"] {
+        direction: rtl !important; text-align: right !important; unicode-bidi: plaintext;
+        line-height: 1.9; overflow-wrap: anywhere; }
+.st-key-executive-report [data-testid="stMarkdownContainer"] h1,
+.st-key-executive-report [data-testid="stMarkdownContainer"] h2,
+.st-key-executive-report [data-testid="stMarkdownContainer"] h3 {
+        direction: rtl; text-align: right; unicode-bidi: plaintext; line-height: 1.55; }
+.st-key-executive-report [data-testid="stMarkdownContainer"] h2 {
+        margin-top: 1.6rem; padding-bottom: .45rem; border-bottom: 1px solid #e6edf2; }
+.st-key-executive-report [data-testid="stMarkdownContainer"] p {
+        margin: .55rem 0 1rem; text-align: right; unicode-bidi: plaintext; }
+.st-key-executive-report [data-testid="stMarkdownContainer"] ol,
+.st-key-executive-report [data-testid="stMarkdownContainer"] ul {
+        direction: rtl; text-align: right; padding-inline-start: 1.6rem; padding-inline-end: 0;
+        margin: .5rem 0 1rem; }
+.st-key-executive-report [data-testid="stMarkdownContainer"] li {
+        padding-inline-start: .2rem; margin: .35rem 0; line-height: 1.85;
+        text-align: right; unicode-bidi: plaintext; }
+.st-key-executive-report [data-testid="stMarkdownContainer"] table {
+        display: block; width: 100%; overflow-x: auto; border-collapse: collapse;
+        direction: rtl; text-align: right; white-space: normal; }
+.st-key-executive-report [data-testid="stMarkdownContainer"] th,
+.st-key-executive-report [data-testid="stMarkdownContainer"] td {
+        min-width: 7rem; max-width: 24rem; padding: .7rem .8rem; vertical-align: top;
+        text-align: right; line-height: 1.75; overflow-wrap: anywhere; unicode-bidi: plaintext;
+        border-bottom: 1px solid #e6edf2; }
+.st-key-executive-report [data-testid="stMarkdownContainer"] th {
+        background: #eef5fa; color: #172b45; font-weight: 700; }
 .stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"],
 .stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"] p,
 .stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"] li,
@@ -83,6 +126,19 @@ section[data-testid="stSidebar"] > div { padding-top: 1.5rem; }
 .hero-meta { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 19px; }
 .hero-meta span { padding: 6px 11px; border: 1px solid #dce7ed; border-radius: 999px;
         background: rgba(255,255,255,.8); color: #52657b; font-size: .78rem; }
+.app-logo-card { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 82px;
+        padding: 12px 14px; background: #ffffff; border: 1px solid #e0e8f0; border-radius: 16px;
+        box-shadow: 0 7px 18px rgba(31,55,80,.05); direction: rtl; text-align: right; }
+.app-logo-card.primary { border-right: 4px solid #0f9d7a; }
+.app-logo-card.compact { min-height: 64px; margin: 7px 0; padding: 9px 11px; box-shadow: none; }
+.app-logo-card img, .app-logo-placeholder { flex: 0 0 48px; width: 48px; height: 48px;
+        object-fit: contain; padding: 3px; border: 1px solid #e6edf2; border-radius: 13px;
+        background: #ffffff; }
+.app-logo-placeholder { display: grid; place-items: center; background: #e4f5ef;
+        color: #0f9d7a; font-size: 1.45rem; }
+.app-logo-copy { min-width: 0; display: grid; gap: 4px; }
+.app-logo-copy strong { color: #24364b; font-size: .9rem; line-height: 1.45; overflow-wrap: anywhere; }
+.app-logo-copy small { color: #64748b; font-size: .75rem; }
 .step { background: #ffffff; border: 1px solid #e0e8f0;
         border-radius: 18px; padding: 20px; min-height: 145px; box-shadow: 0 8px 22px rgba(31,55,80,.06); }
 .step b { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 11px;
@@ -90,20 +146,25 @@ section[data-testid="stSidebar"] > div { padding-top: 1.5rem; }
 .step h4 { margin: 12px 0 5px; color: #172b45; font-size: 1rem; }
 .step p { color: #5e7085; margin: 0; font-size: .88rem; line-height: 1.7; }
 div[data-testid="stMetric"] { height: 100%; background: #ffffff;
-        border: 1px solid #e0e8f0; padding: 17px 19px; border-radius: 18px; box-shadow: 0 8px 22px rgba(31,55,80,.06); }
+        border: 1px solid #e0e8f0; padding: 19px 20px; border-radius: 18px;
+        box-shadow: 0 8px 22px rgba(31,55,80,.06); }
 div[data-testid="stMetricLabel"] { color: #5e7085; }
 div[data-testid="stMetricValue"] { font-weight: 800; color: #172b45; }
 div[data-testid="stMetricDelta"] { font-size: .8rem; }
 .banner { padding: 16px 20px; border-radius: 16px; margin: 14px 0 22px; font-weight: 500; line-height: 1.8; }
 .banner.good { background: #eaf7f1; border: 1px solid #b9e4d3; color: #17684f; }
 .banner.bad { background: #fff0ef; border: 1px solid #f1c7c3; color: #9b3933; }
-.summary-box { padding: 15px 20px; margin: 0 0 18px; border: 1px solid #dce9e5;
-        border-right: 4px solid #0f9d7a; border-radius: 14px; background: #ffffff;
-        box-shadow: 0 6px 18px rgba(31,55,80,.04); line-height: 1.85;
+.summary-box { padding: 17px 21px; margin: 0 0 18px; border: 1px solid #dce9e5;
+        border-right: 4px solid #0f9d7a; border-radius: 17px; background: #ffffff;
+        box-shadow: 0 7px 20px rgba(31,55,80,.05); line-height: 1.9;
         direction: rtl; text-align: right; unicode-bidi: plaintext; }
 .summary-box p { margin: 5px 0; color: #334155; direction: rtl; text-align: right; unicode-bidi: plaintext; }
 .summary-box .summary-footnote { margin-top: 12px; padding-top: 10px; border-top: 1px solid #edf1f5;
         color: #64748b; font-size: .88rem; }
+.tab-summary { margin-top: 24px; padding: 18px 22px; }
+.tab-summary > strong { display: block; margin-bottom: 8px; color: #08785e; font-size: 1.05rem; }
+.tab-summary ul { margin: 0; padding-inline-start: 1.4rem; padding-inline-end: 0; line-height: 1.9; }
+.tab-summary li { margin: .35rem 0; color: #334155; }
 .risk { padding: 20px 22px; border-radius: 18px; font-size: 1rem; line-height: 1.9; }
 .risk.low { background: #eaf7f1; border: 1px solid #b9e4d3; color: #17684f; }
 .risk.med { background: #fff7e5; border: 1px solid #efd99e; color: #795b0b; }
@@ -123,24 +184,29 @@ button[kind="primary"] { background: #0f9d7a !important; color:#ffffff !importan
 .stApp button[kind="secondary"]:hover, .stApp button[kind="tertiary"]:hover,
 .stApp div[data-testid="stDownloadButton"] button:hover { background: #dce8f1 !important; }
 .stApp button:disabled { opacity: .62; cursor: not-allowed; }
-.tab-intro { margin: 0 0 18px; padding: 14px 18px; border: 1px solid #d5e4ef;
-        border-right: 4px solid #397db8; border-radius: 14px; background: #eef5fa;
-        color: #24364b; line-height: 1.85; direction: rtl; text-align: right; }
+.tab-intro { margin: 0 0 18px; padding: 15px 19px; border: 1px solid #d5e4ef;
+        border-right: 4px solid #397db8; border-radius: 16px; background: #eef5fa;
+        color: #24364b; line-height: 1.9; direction: rtl; text-align: right; }
 .tab-intro strong { display: block; margin-bottom: 4px; color: #1b4e73; font-size: 1rem; }
 .tab-intro p { margin: 0; color: #334155 !important; }
-.stTabs [data-baseweb="tab-list"] { gap: 6px; border-bottom: 1px solid #dce5ee; direction: rtl; flex-wrap: wrap; }
+.stTabs [data-baseweb="tab-list"] { gap: 7px; border-bottom: 1px solid #dce5ee; direction: rtl; flex-wrap: wrap; }
 .stTabs [data-baseweb="tab"] { min-height: 46px; padding: 0 14px; font-weight: 650; color: #5e7085;
         background: #ffffff; border: 1px solid #e0e8f0; border-radius: 12px 12px 0 0; }
 .stTabs [aria-selected="true"] { color: #08785e !important; background: #eaf7f1; }
-div[data-testid="stDataFrame"], div[data-testid="stTable"] { border: 1px solid #e0e8f0; border-radius: 14px; overflow: hidden; }
+div[data-testid="stDataFrame"], div[data-testid="stTable"] { border: 1px solid #e0e8f0; border-radius: 15px; overflow: hidden; }
 div[data-testid="stPlotlyChart"] { padding: 8px; border: 1px solid #e0e8f0; border-radius: 18px;
-        background: #ffffff; }
+        background: #ffffff; box-shadow: 0 6px 18px rgba(31,55,80,.04); }
+.stApp [data-testid="stForm"], .stApp [data-testid="stExpander"] {
+        border: 1px solid #e0e8f0; border-radius: 18px; box-shadow: 0 8px 20px rgba(31,55,80,.04); }
 @media (max-width: 700px) {
     .block-container { padding: 1rem .8rem 2rem; }
     .hero { padding: 25px 20px; border-radius: 20px; }
     .hero h1 { font-size: 1.65rem; }
     .stTabs [data-baseweb="tab"] { padding: 0 9px; font-size: .82rem; }
-    .summary-box { padding: 12px 14px; }
+    .summary-box { padding: 13px 15px; }
+    .st-key-executive-kpis [data-testid="stMetric"] { padding: 14px 12px; border-radius: 15px; }
+    .st-key-executive-kpis [data-testid="stMetricValue"] { font-size: 1.25rem !important; }
+    .sidebar-brand { padding-top: .5rem; }
     div[data-testid="stHorizontalBlock"] { flex-wrap: wrap; gap: .75rem; }
     div[data-testid="stHorizontalBlock"] > div[data-testid="column"] {
         min-width: calc(50% - .4rem) !important; flex: 1 1 calc(50% - .4rem);
@@ -167,6 +233,7 @@ COUNTRIES = {
     "الإمارات": ("ae", "ar"),
     "مصر": ("eg", "ar"),
     "الأردن": ("jo", "ar"),
+    "فلسطين": ("ps", "ar"),
     "الولايات المتحدة": ("us", "en"),
     "المملكة المتحدة": ("gb", "en"),
     "كندا": ("ca", "en"),
@@ -230,6 +297,12 @@ def fetch_reviews(app_id, n, lang, country):
     if df.empty:
         return df
     return df[["reviewId", "content", "score", "thumbsUpCount", "at"]]
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def fetch_app_icon(app_id, lang, country):
+    details = google_play_app(app_id, lang=lang, country=country)
+    return details.get("icon")
 
 
 def clean_text(t):
@@ -400,10 +473,10 @@ def render_user_guide():
         st.markdown(
             """
 ### ما وظيفة هذا المشروع؟
-يجمع AppPulse أحدث مراجعات التطبيقات من **Google Play** للبلد الذي تختارينه، ثم يلخص تقييمات المستخدمين ويقارن تطبيقك بمنافسيه. كما يدرّب نموذجين آليين لتمييز المراجعات الحرجة، ويعرض مؤشرات تساعدك على تحديد ما يستحق المتابعة. النتائج مؤشرات مساعدة وليست حكمًا نهائيًا أو بديلًا عن قراءة المراجعات الأصلية.
+تجمع منصة رصد (Rasd) أحدث مراجعات التطبيقات من **Google Play** للبلد الذي تختارينه، ثم تلخص تقييمات المستخدمين وتقارن تطبيقك بمنافسيه. كما تدرّب نموذجين آليين لتمييز المراجعات الحرجة، وتعرض مؤشرات تساعدك على تحديد ما يستحق المتابعة. النتائج مؤشرات مساعدة وليست حكمًا نهائيًا أو بديلًا عن قراءة المراجعات الأصلية.
 
 ### ابدئي التحليل خطوة بخطوة
-1. من **الشريط الجانبي** اختاري بلد متجر Google Play. اختيار السعودية أو الإمارات أو مصر أو الأردن يطلب المراجعات بالعربية؛ البلدان الأخرى تستخدم الإنجليزية.
+1. من **الشريط الجانبي** اختاري بلد متجر Google Play. اختيار السعودية أو الإمارات أو مصر أو الأردن أو فلسطين يطلب المراجعات بالعربية؛ البلدان الأخرى تستخدم الإنجليزية.
 2. اختاري **تطبيقنا** من القائمة. لإضافة تطبيق غير موجود، اكتبي اسمه في خانة البحث واضغطي **بحث**، ثم اختاريه من قائمة التطبيقات بعد إضافته.
 3. اختاري من 2 إلى 4 منافسين، وحددي عدد المراجعات المطلوب جلبها **لكل تطبيق**. العدد الأكبر قد يستغرق وقتًا أطول، وقد لا تتوفر مراجعات كافية لبعض التطبيقات أو البلدان.
 4. اضغطي **ابدأ التحليل** وانتظري اكتمال جلب المراجعات وتجهيز المقارنة. إذا ظهرت رسالة تعذر الجلب، راجعي اسم التطبيق والبلد أو جرّبي تطبيقًا آخر.
@@ -413,7 +486,7 @@ def render_user_guide():
 - **تحليل السوق:** جدول مقارنة التطبيقات والرسوم الخاصة بالتقييمات، ونسب الشكاوى، وفئات المشكلات وتوزيع النجوم.
 - **النماذج:** مقاييس النموذجين ومصفوفة الالتباس والعوامل التي أثرت في تصنيف النموذج الأفضل.
 - **فحص مراجعة:** الصقي مراجعة جديدة واضغطي زر التحليل لرؤية احتمال كونها حرجة، مستوى الخطورة، وإجراءات متابعة مقترحة.
-- **التقرير:** أنشئي تقريرًا عربيًا. يمكن استخدام Gemini إذا توفر مفتاحه الاختياري في الشريط الجانبي؛ وإلا يعرض التطبيق تقريرًا محليًا مختصرًا.
+- **التقرير:** أنشئي تقريرًا عربيًا باستخدام Gemini أو ملخصًا محليًا، ثم نزّلي التقرير منسقًا بصيغة PDF أو TXT والبيانات المنظفة بصيغة CSV.
 - **البيانات:** راجعي المراجعات التي جُمعت وحقولها، أو نزّليها بصيغة CSV. نص المراجعة يبقى بلغته الأصلية ولا تتم ترجمته تلقائيًا.
 - **الاتجاهات:** تابعي تغير نسبة الشكاوى عبر الأسابيع، وجدول مقارنة آخر 7 أيام بالـ7 أيام السابقة.
 
@@ -440,6 +513,15 @@ def render_tab_intro(text):
     )
 
 
+def render_tab_summary(items, footnote):
+    list_items = "".join(f"<li>{escape(item)}</li>" for item in items)
+    st.markdown(
+        f'<div class="summary-box tab-summary"><strong>🔎 الخلاصة والاستنتاج</strong>'
+        f'<ul>{list_items}</ul><p class="summary-footnote">{escape(footnote)}</p></div>',
+        unsafe_allow_html=True,
+    )
+
+
 def color_map(primary, apps):
     cm, i = {primary: ACCENT}, 0
     for a in apps:
@@ -447,6 +529,24 @@ def color_map(primary, apps):
             cm[a] = COMP_COLORS[i % len(COMP_COLORS)]
             i += 1
     return cm
+
+
+def app_logo_card(name, icon, is_primary=False, compact=False):
+    image = (
+        f'<img src="{escape(icon, quote=True)}" alt="شعار {escape(name, quote=True)}">'
+        if icon
+        else '<span class="app-logo-placeholder" aria-hidden="true">📱</span>'
+    )
+    classes = "app-logo-card"
+    if is_primary:
+        classes += " primary"
+    if compact:
+        classes += " compact"
+    role = "التطبيق الرئيسي" if is_primary else "منافس"
+    return (
+        f'<div class="{classes}" dir="rtl">{image}'
+        f'<span class="app-logo-copy"><strong>{escape(name)}</strong><small>{role}</small></span></div>'
+    )
 
 
 def risk_level(p):
@@ -481,6 +581,28 @@ def offline_report(df, summ, issues, primary):
     return "\n".join(lines)
 
 
+def cleaned_reviews_table(df):
+    cleaned = df[[
+        "app_name", "score", "critical", "likes", "text_len", "word_count",
+        "exclam_count", "crash_kw_count", "caps_ratio", "hour", "at", "content",
+    ]].rename(columns={
+        "app_name": "التطبيق",
+        "score": "التقييم (نجوم)",
+        "critical": "شكوى حرجة",
+        "likes": "الإعجابات",
+        "text_len": "طول النص",
+        "word_count": "عدد الكلمات",
+        "exclam_count": "علامات التعجب",
+        "crash_kw_count": "كلمات الأعطال",
+        "caps_ratio": "نسبة الأحرف الكبيرة",
+        "hour": "ساعة النشر",
+        "at": "تاريخ المراجعة",
+        "content": "نص المراجعة (باللغة الأصلية)",
+    })
+    cleaned["شكوى حرجة"] = cleaned["شكوى حرجة"].map({0: "لا", 1: "نعم"})
+    return cleaned
+
+
 def gemini_report(df, summ, issues, primary, key):
     from google import genai
 
@@ -502,13 +624,18 @@ def gemini_report(df, summ, issues, primary, key):
         ctx.append(f"\nأكثر المراجعات الحرجة إعجابًا لتطبيق {app} (النص الأصلي):")
         ctx += [f"- ({r.score} نجوم، {r.likes} إعجابًا) {r.content[:220]}" for r in top.itertuples()]
     prompt = f"""أنت محلل أول لاستخبارات المنتجات. التطبيق الرئيسي هو "{primary}".
-باستخدام البيانات أدناه فقط (مراجعات Google Play)، اكتب تقريرًا تنفيذيًا باللغة العربية الفصحى، ويتضمن:
-1. الملخص التنفيذي (3 نقاط)
-2. نقاط الضعف التقنية لدى كل منافس، بالاستناد إلى البيانات
-3. نقاط ضعف تطبيقنا مقارنة بالمنافسين
-4. أهم 5 أولويات للتطوير مرتبة، مع الأثر المتوقع والجهد (صغير/متوسط/كبير)
-5. خطة عمل لمدة 30 يومًا
-كن محددًا وموجزًا، ولا تضف استنتاجات لا تدعمها البيانات.
+اكتب تقريرًا تنفيذيًا عربيًا واضحًا اعتمادًا على البيانات أدناه فقط. استخدم Markdown صالحًا، من دون HTML أو كتل شيفرة، والتزم بهذا الترتيب والعناوين:
+## 1. الملخص التنفيذي
+ثلاث نقاط موجزة، كل نقطة فكرة واحدة.
+## 2. أبرز نقاط الضعف لدى المنافسين
+عنوان فرعي لكل منافس، وتحته فقرة قصيرة أو نقاط مدعومة بمراجعات العينة.
+## 3. موقع التطبيق الرئيسي مقارنة بالمنافسين
+لخّص نقاط القوة والضعف، وميّز بوضوح بين ما تدعمه البيانات وما لا يمكن استنتاجه.
+## 4. أولويات التطوير
+جدول Markdown من خمسة صفوف مرتبة، بأعمدة: الترتيب، الأولوية، الإجراء المقترح، الأثر المتوقع، الجهد (صغير/متوسط/كبير).
+## 5. خطة العمل خلال 30 يومًا
+جدول Markdown بأعمدة: الفترة، الأعمال، النتيجة أو مؤشر النجاح. قسّم الخطة إلى أربعة أسابيع.
+اكتب بالفصحى، واجعل الفقرات قصيرة ومترابطة، واستخدم صياغة متسقة. لا تكرر العناوين أو الترقيم، ولا تضع أكثر من فكرة في الفقرة. لا تخترع أسبابًا أو نتائج غير موجودة؛ اذكر صراحةً عندما لا تكفي العينة للاستنتاج. أبقِ أسماء التطبيقات والمصطلحات الأجنبية كما هي، مع صياغة عربية حولها.
 
 البيانات:
 {chr(10).join(ctx)}"""
@@ -531,17 +658,22 @@ st.session_state.setdefault("catalog", dict(DEMO_APPS))
 st.session_state.setdefault("hits", [])
 st.session_state.setdefault("result", None)
 st.session_state.setdefault("report", None)
+st.session_state.setdefault("app_icons", {})
+st.session_state.setdefault("app_icon_errors", {})
 
 # ----------------------------------------------------------------------------
 # Sidebar - search & selection (Requirement 1)
 # ----------------------------------------------------------------------------
 with st.sidebar:
-    st.markdown("## 📡 AppPulse")
-    st.caption("الإنذار المبكر وتحليل المنافسين")
+    st.markdown(
+        '<div class="sidebar-brand"><span class="sidebar-logo">📡</span>'
+        '<strong>رصد</strong><small>Rasd · ذكاء المنتجات وتحليل المنافسين</small></div>',
+        unsafe_allow_html=True,
+    )
     st.markdown("#### 1 · السوق")
     country_name = st.selectbox("بلد متجر Google Play", list(COUNTRIES), index=0)
     country, lang = COUNTRIES[country_name]
-    st.caption("اختيار السعودية أو الإمارات أو مصر أو الأردن يجلب المراجعات باللغة العربية عند توفرها.")
+    st.caption("اختيار السعودية أو الإمارات أو مصر أو الأردن أو فلسطين يجلب المراجعات باللغة العربية عند توفرها.")
 
     st.markdown("#### 2 · البحث في Google Play")
     q = st.text_input("اسم التطبيق", placeholder="مثال: Zomato أو Glovo أو Careem")
@@ -551,6 +683,9 @@ with st.sidebar:
             st.session_state.hits = hits
             for h in hits:
                 st.session_state.catalog.setdefault(h["title"], h["appId"])
+                if h.get("icon"):
+                    st.session_state.app_icons[h["title"]] = h["icon"]
+                    st.session_state.app_icon_errors.pop(h["title"], None)
         except Exception as e:
             st.error(f"تعذّر البحث: {e}")
     if st.session_state.hits:
@@ -566,6 +701,37 @@ with st.sidebar:
     go_btn = st.button("🚀 ابدأ التحليل", type="primary", use_container_width=True, disabled=len(comps) < 2)
     if len(comps) < 2:
         st.warning("اختاري منافسَين على الأقل.")
+
+    selected_apps = [primary] + comps
+    for app_name in selected_apps:
+        if app_name not in st.session_state.app_icons and app_name not in st.session_state.app_icon_errors:
+            try:
+                icon = fetch_app_icon(st.session_state.catalog[app_name], lang, country)
+            except Exception as e:
+                st.session_state.app_icon_errors[app_name] = str(e)
+            else:
+                if icon:
+                    st.session_state.app_icons[app_name] = icon
+                else:
+                    st.session_state.app_icon_errors[app_name] = "لم يتوفر رابط شعار للتطبيق."
+
+    st.markdown("#### التطبيقات المختارة")
+    for app_name in selected_apps:
+        st.markdown(
+            app_logo_card(
+                app_name,
+                st.session_state.app_icons.get(app_name),
+                is_primary=app_name == primary,
+                compact=True,
+            ),
+            unsafe_allow_html=True,
+        )
+    unavailable_icons = [name for name in selected_apps if name in st.session_state.app_icon_errors]
+    if unavailable_icons:
+        st.warning(
+            "تعذّر تحميل شعار بعض التطبيقات من Google Play؛ تظهر أيقونة بديلة: "
+            + "، ".join(unavailable_icons)
+        )
 
     st.markdown("---")
     if not get_api_key():
@@ -610,7 +776,7 @@ if go_btn:
 # ----------------------------------------------------------------------------
 st.markdown(
     """<div class="hero"><span class="hero-kicker">منصة ذكاء المنتجات · Google Play</span>
-<h1><span>AppPulse</span> | رؤية أوضح لصوت المستخدم</h1>
+<h1><span>رصد</span> | رؤية أوضح لصوت المستخدم</h1>
 <p>حلّلي مراجعات التطبيقات، قارني أداء المنافسين، واكتشفي مؤشرات الشكاوى قبل أن تتحول إلى مشكلة أكبر.</p>
 <div class="hero-meta"><span>تحليل المراجعات</span><span>مقارنة المنافسين</span><span>تنبيهات مبكرة</span><span>تقارير تنفيذية</span></div></div>""",
     unsafe_allow_html=True,
@@ -649,6 +815,16 @@ elif critical_gap > 0:
     comparison_text = f"نسبة الشكاوى الحرجة في {escape(primary)} أعلى من متوسط المنافسين بمقدار {critical_difference:.1f} نقطة مئوية؛ راجعي الشكاوى الأكثر تكرارًا."
 else:
     comparison_text = f"نسبة الشكاوى الحرجة في {escape(primary)} تساوي متوسط المنافسين تقريبًا."
+if critical_gap < 0:
+    report_comparison_text = (
+        f"نسبة الشكاوى الحرجة في {primary} أقل من متوسط المنافسين بمقدار {critical_difference:.1f} نقطة مئوية."
+    )
+elif critical_gap > 0:
+    report_comparison_text = (
+        f"نسبة الشكاوى الحرجة في {primary} أعلى من متوسط المنافسين بمقدار {critical_difference:.1f} نقطة مئوية."
+    )
+else:
+    report_comparison_text = f"نسبة الشكاوى الحرجة في {primary} تساوي متوسط المنافسين تقريبًا."
 
 primary_issues = issues[issues.app_name == primary].sort_values("Share of critical reviews (%)", ascending=False)
 top_issue = primary_issues.iloc[0]
@@ -658,6 +834,14 @@ else:
     issue_text = (
         f"أكثر الفئات المطابقة للكلمات المفتاحية لدى {escape(primary)} هي "
         f"{escape(ISSUE_LABELS_AR.get(top_issue['Issue'], top_issue['Issue']))} "
+        f"({top_issue['Share of critical reviews (%)']:.1f}% من الشكاوى الحرجة)."
+    )
+if int(primary_summary.critical_reviews) == 0 or float(top_issue["Share of critical reviews (%)"]) == 0:
+    report_issue_text = "لم تظهر مراجعات حرجة كافية لتحديد فئة شكوى بارزة."
+else:
+    report_issue_text = (
+        f"أكثر الفئات المطابقة للكلمات المفتاحية لدى {primary} هي "
+        f"{ISSUE_LABELS_AR.get(top_issue['Issue'], top_issue['Issue'])} "
         f"({top_issue['Share of critical reviews (%)']:.1f}% من الشكاوى الحرجة)."
     )
 
@@ -676,16 +860,17 @@ st.caption(
     f"قراءة سريعة لنتيجة {escape(primary)} في {escape(R.get('country', 'البلد المحدد'))} "
     f"مقابل {len(summ) - 1} منافسين، اعتمادًا على {int(summ.reviews.sum()):,} مراجعة جُمعت."
 )
-summary_metrics = st.columns(4)
-summary_metrics[0].metric("متوسط تقييم تطبيقك", f"{primary_summary.avg_rating:.2f} / 5")
-summary_metrics[1].metric("الشكاوى الحرجة", f"{primary_summary.critical_pct:.1f}%", f"{int(primary_summary.critical_reviews):,} مراجعة")
-summary_metrics[2].metric("متوسط المنافسين", f"{competitor_avg:.1f}%")
-summary_metrics[3].metric(
-    "الفارق عن المنافسين",
-    f"{critical_difference:.1f} نقطة",
-    "أقل" if critical_gap < 0 else ("أعلى" if critical_gap > 0 else "مماثل"),
-    delta_color="inverse" if critical_gap > 0 else "normal",
-)
+with st.container(key="executive-kpis"):
+    summary_metrics = st.columns(4)
+    summary_metrics[0].metric("متوسط تقييم تطبيقك", f"{primary_summary.avg_rating:.2f} / 5")
+    summary_metrics[1].metric("الشكاوى الحرجة", f"{primary_summary.critical_pct:.1f}%", f"{int(primary_summary.critical_reviews):,} مراجعة")
+    summary_metrics[2].metric("متوسط المنافسين", f"{competitor_avg:.1f}%")
+    summary_metrics[3].metric(
+        "الفارق عن المنافسين",
+        f"{critical_difference:.1f} نقطة",
+        "أقل" if critical_gap < 0 else ("أعلى" if critical_gap > 0 else "مماثل"),
+        delta_color="inverse" if critical_gap > 0 else "normal",
+    )
 
 if res is None:
     model_summary = "لم تتوفر فئتا مراجعات كافيتان لتدريب نموذج موثوق؛ يمكنك متابعة مقارنة السوق والبيانات."
@@ -717,6 +902,17 @@ with t1:
         "يعرض الجدول عدد المراجعات ومتوسط النجوم ونسبة الشكاوى لكل تطبيق. الشكوى الحرجة تقييمها نجمة أو نجمتان؛ "
         "قارني النسب لا الأعداد فقط لأن أحجام العينات قد تختلف. الرسوم توضح التقييمات، وفئات الشكاوى المطابقة لكلمات مفتاحية، وتوزيع النجوم."
     )
+    st.markdown("#### التطبيقات قيد المقارنة")
+    logo_columns = st.columns(len(apps))
+    for column, app_name in zip(logo_columns, apps):
+        column.markdown(
+            app_logo_card(
+                app_name,
+                st.session_state.app_icons.get(app_name),
+                is_primary=app_name == primary,
+            ),
+            unsafe_allow_html=True,
+        )
     st.markdown("### تفاصيل السوق")
     st.caption("تفاصيل المقارنة بين التطبيق الرئيسي والمنافسين المختارين.")
     st.markdown("#### جدول مقارنة التطبيقات")
@@ -761,6 +957,27 @@ with t1:
                 category_orders={"color": ["1", "2", "3", "4", "5"]})
     f4.update_layout(xaxis_title="التطبيق", yaxis_title="النسبة المئوية", legend_title_text="عدد النجوم")
     d.plotly_chart(style(f4), use_container_width=True)
+    best_rated = summ.loc[summ["avg_rating"].idxmax()]
+    least_critical = summ.loc[summ["critical_pct"].idxmin()]
+    market_insights = [
+        f"{primary}: متوسط التقييم {primary_summary.avg_rating:.2f} من 5، والشكاوى الحرجة {primary_summary.critical_pct:.1f}% "
+        f"({int(primary_summary.critical_reviews)} من {int(primary_summary.reviews)} مراجعة)، مقارنة بمتوسط منافسين {competitor_avg:.1f}%.",
+        f"أعلى متوسط تقييم هو {best_rated.app_name} ({best_rated.avg_rating:.2f}/5)، وأقل نسبة شكاوى حرجة هي لدى "
+        f"{least_critical.app_name} ({least_critical.critical_pct:.1f}%).",
+    ]
+    if int(primary_summary.critical_reviews) == 0 or float(top_issue["Share of critical reviews (%)"]) == 0:
+        market_insights.append("لم تُحدد فئة شكوى بارزة لتطبيقك؛ لا يعني ذلك عدم وجود مشكلات، فقد لا تكفي المراجعات الحرجة.")
+    else:
+        market_insights.append(
+            f"أكثر فئة مطابقة للكلمات المفتاحية في الشكاوى الحرجة لتطبيقك هي "
+            f"{ISSUE_LABELS_AR.get(top_issue['Issue'], top_issue['Issue'])} "
+            f"({top_issue['Share of critical reviews (%)']:.1f}%)."
+        )
+    market_insights.append("الخطوة المقترحة: راجعي نصوص الشكاوى الحرجة في الفئة الأبرز، ثم قارنيها بإصدارات التطبيق الأخيرة قبل تحديد سبب المشكلة.")
+    render_tab_summary(
+        market_insights,
+        "هذه مقارنة لعينة المراجعات المتاحة؛ فئات الشكاوى تُطابق كلمات مفتاحية وقد تتداخل، ولا تثبت وحدها سبب المشكلة.",
+    )
 
 # ---- Benchmark (Requirement 3) --------------------------------------------
 with t2:
@@ -800,6 +1017,29 @@ with t2:
         fi.update_layout(xaxis_title="الأهمية", yaxis_title="الميزة")
         fi.update_traces(marker_color=ACCENT)
         st.plotly_chart(style(fi, 360), use_container_width=True)
+        best_row = res["table"].loc[res["table"]["Model"] == res["best"]].iloc[0]
+        best_confusion = res["cms"][res["best"]]
+        false_positive = int(best_confusion[0, 1])
+        false_negative = int(best_confusion[1, 0])
+        true_positive = int(best_confusion[1, 1])
+        top_features = "، ".join(feature_importance(res).tail(3)["Feature"].tolist())
+        benchmark_insights = [
+            f"الأفضل في اكتشاف الشكاوى ضمن عينة الاختبار هو {MODEL_LABELS_AR[res['best']]}: "
+            f"اكتشف {true_positive} من {true_positive + false_negative} شكوى حرجة (استدعاء {best_row['Recall']:.1%}).",
+            f"أخطأ النموذج في تفويت {false_negative} شكوى حرجة، وأطلق {false_positive} إنذارًا على مراجعات غير حرجة؛ "
+            "راجعي هذه الحالات لتوازني بين عدم تفويت الشكاوى وكثرة الإنذارات.",
+            f"أكثر العوامل تأثيرًا في تنبؤ النموذج هي: {top_features}. هذه مؤشرات على ما استخدمه النموذج، وليست دليلًا على أسباب الشكاوى.",
+        ]
+        benchmark_footnote = (
+            f"الأرقام محسوبة على {res['n_test']} مراجعة اختبار فقط؛ تحققي من الأداء على مراجعات جديدة قبل الاعتماد على النموذج."
+        )
+    if res is None:
+        benchmark_insights = [
+            "لم تتوفر أعداد كافية من المراجعات الحرجة وغير الحرجة لتدريب النموذج ومقارنة أدائه.",
+            "اجمعي مراجعات إضافية من الفئتين، ثم أعيدي التحليل؛ يمكن مع ذلك استخدام تبويبي السوق والبيانات لفهم العينة الحالية.",
+        ]
+        benchmark_footnote = "عدم توفر نموذج لا يعني عدم وجود شكاوى؛ بل يعني أن العينة الحالية لا تسمح بتقييم آلي موثوق."
+    render_tab_summary(benchmark_insights, benchmark_footnote)
 
 # ---- Live triage (Requirement 4) ------------------------------------------
 with t3:
@@ -808,6 +1048,7 @@ with t3:
         "يعرض المؤشر احتمال تصنيفها شكوى حرجة، ويقسمه إلى منخفض (أقل من 35%) أو متوسط (35% إلى أقل من 65%) أو مرتفع (65% فأكثر). "
         "التوصيات تساعد على المتابعة لكنها لا تثبت صحة الشكوى؛ راجعي النص يدويًا."
     )
+    triage_result = None
     if res is None:
         st.error("لا يتوفر نموذج مدرّب لهذا الاختيار.")
     else:
@@ -825,6 +1066,7 @@ with t3:
                 X = pd.DataFrame([text_features(txt, likes, hour)])[FEATURES]
                 p = float(res["models"][res["best"]].predict_proba(X)[0, 1])
                 cls, label, action = risk_level(p)
+                triage_result = (p, label, action)
                 g, m = st.columns([1, 1.3])
                 gauge = go.Figure(go.Indicator(
                     mode="gauge+number", value=p * 100, number={"suffix": "%"},
@@ -841,12 +1083,31 @@ with t3:
                 other = [n for n in res["models"] if n != res["best"]][0]
                 po = float(res["models"][other].predict_proba(X)[0, 1])
                 m.caption(f"مقارنة بالنموذج الآخر · {MODEL_LABELS_AR[other]}: {po * 100:.1f}%")
+    if triage_result:
+        triage_probability, triage_label, triage_action = triage_result
+        triage_insights = [
+            f"قدّر النموذج احتمال كون المراجعة حرجة بـ{triage_probability:.1%} وصنّف مستوى الخطورة بأنه {triage_label}.",
+            f"الإجراء المقترح: {triage_action}",
+            "راجعي نص المراجعة وسياقها يدويًا، ثم أحِيليها للفريق المختص إذا تأكدت المشكلة.",
+        ]
+        triage_footnote = "هذا تقدير آلي للمراجعة المدخلة وليس تأكيدًا لصحتها أو بديلًا عن التحقق البشري."
+    elif res is None:
+        triage_insights = ["لا يمكن تقدير خطورة مراجعة جديدة قبل توفر نموذج مدرّب؛ راجعي نتائج السوق والبيانات حاليًا."]
+        triage_footnote = "التنبؤ يحتاج بيانات كافية من مراجعات حرجة وغير حرجة."
+    else:
+        triage_insights = [
+            f"النموذج الحالي هو {MODEL_LABELS_AR[res['best']]}. أدخلي نص مراجعة واضغطي «حلّلي مستوى الخطورة» لعرض التقدير والإجراء.",
+            "استخدمي النتيجة لترتيب أولوية المراجعة، ثم تحققي من النص قبل اتخاذ إجراء أو التواصل مع المستخدم.",
+        ]
+        triage_footnote = "الاحتمال مؤشر آلي مساعد؛ لا يثبت صحة الادعاء ولا يعوّض مراجعة الحالة يدويًا."
+    render_tab_summary(triage_insights, triage_footnote)
 
 # ---- Executive report (Requirement 5) --------------------------------------
 with t4:
     render_tab_intro(
         "أنشئي تقريرًا يلخص المقارنة وفئات الشكاوى للعينة الحالية. عند توفر مفتاح Gemini الاختياري يستخدمه التقرير؛ "
-        "وإلا يظهر ملخص محلي دون إنشاء محتوى بالذكاء الاصطناعي. يمكنك قراءة التقرير هنا وتنزيله كملف TXT."
+        "وإلا يظهر ملخص محلي دون إنشاء محتوى بالذكاء الاصطناعي. يمكنك تنزيل البيانات المنظفة CSV، "
+        "وبعد إنشاء التقرير تنزيله بصيغة PDF أو TXT."
     )
     key = get_api_key()
     st.markdown("أنشئي تقريرًا مقارنًا باللغة العربية باستخدام **Gemini Flash**.")
@@ -859,9 +1120,66 @@ with t4:
             except Exception as e:
                 st.session_state.report = offline_report(df, summ, issues, primary)
                 st.warning("تعذّر استخدام Gemini (تحققي من المفتاح)؛ يُعرض ملخص محلي بدلًا منه." if key else "لم يُعثر على مفتاح Gemini؛ يُعرض ملخص محلي بدلًا منه.")
+    cleaned_csv = cleaned_reviews_table(df).to_csv(index=False).encode("utf-8-sig")
     if st.session_state.report:
-        st.markdown(st.session_state.report)
-        st.download_button("⬇️ تنزيل التقرير (TXT)", st.session_state.report, "executive_report.txt", "text/plain; charset=utf-8")
+        with st.container(key="executive-report", border=True):
+            st.markdown(st.session_state.report)
+        try:
+            report_pdf = build_executive_pdf(
+                st.session_state.report,
+                primary,
+                R.get("country", "غير محدد"),
+                len(df),
+            )
+        except PDFReportError as exc:
+            st.error(f"تعذّر إنشاء نسخة PDF: {exc}")
+            report_pdf = None
+
+        download_columns = st.columns(3)
+        with download_columns[0]:
+            st.download_button(
+                "⬇️ التقرير (TXT)",
+                st.session_state.report,
+                "executive_report.txt",
+                "text/plain; charset=utf-8",
+            )
+        with download_columns[1]:
+            if report_pdf is not None:
+                st.download_button(
+                    "⬇️ التقرير المنسق (PDF)",
+                    report_pdf,
+                    "rasd_executive_report.pdf",
+                    "application/pdf",
+                )
+        with download_columns[2]:
+            st.download_button(
+                "⬇️ البيانات المنظفة (CSV)",
+                cleaned_csv,
+                "cleaned_reviews.csv",
+                "text/csv; charset=utf-8",
+            )
+        report_insights = [
+            "أُنشئ التقرير أعلاه من عينة المراجعات الحالية؛ ابدئي بالملخص التنفيذي ثم رتّبي الأولويات حسب الأثر والجهد.",
+            report_comparison_text,
+            report_issue_text,
+            "حوّلي الأولوية الأعلى إلى مهمة للفريق، وحددي مسؤولًا ومؤشر نجاح وموعدًا لمراجعة النتيجة.",
+        ]
+    else:
+        report_insights = [
+            report_comparison_text,
+            report_issue_text,
+            "أنشئي التقرير للحصول على ترتيب الأولويات وخطة العمل؛ عند غياب مفتاح Gemini يظهر ملخص محلي أقصر.",
+        ]
+        st.download_button(
+            "⬇️ تنزيل البيانات المنظفة (CSV)",
+            cleaned_csv,
+            "cleaned_reviews.csv",
+            "text/csv; charset=utf-8",
+        )
+    render_tab_summary(
+        report_insights,
+        "استخدمي المقترحات كبداية للتحقق؛ التقرير لا يثبت أسباب المشكلات ولا يتجاوز ما تدعمه عينة المراجعات.",
+    )
 
 # ---- Data ------------------------------------------------------------------
 with t5:
@@ -870,23 +1188,23 @@ with t5:
         "وبقية الأعمدة تلخص خصائص النص والتوقيت. النص الأصلي لا يُترجم؛ استخدمي زر التنزيل لحفظ الجدول بصيغة CSV."
     )
     st.caption("تعرض نصوص المراجعات بلغتها الأصلية كما وردت من Google Play؛ لا تتم ترجمة نص المراجعة تلقائيًا.")
-    show = df[["app_name", "score", "critical", "likes", "text_len", "word_count", "exclam_count", "crash_kw_count", "caps_ratio", "hour", "at", "content"]].rename(columns={
-        "app_name": "التطبيق",
-        "score": "التقييم (نجوم)",
-        "critical": "شكوى حرجة",
-        "likes": "الإعجابات",
-        "text_len": "طول النص",
-        "word_count": "عدد الكلمات",
-        "exclam_count": "علامات التعجب",
-        "crash_kw_count": "كلمات الأعطال",
-        "caps_ratio": "نسبة الأحرف الكبيرة",
-        "hour": "ساعة النشر",
-        "at": "تاريخ المراجعة",
-        "content": "نص المراجعة (باللغة الأصلية)",
-    })
-    show["شكوى حرجة"] = show["شكوى حرجة"].map({0: "لا", 1: "نعم"})
+    show = cleaned_reviews_table(df)
     st.dataframe(show, use_container_width=True, height=420)
     st.download_button("⬇️ تنزيل البيانات المنظفة (CSV)", show.to_csv(index=False).encode("utf-8-sig"), "cleaned_reviews.csv", "text/csv; charset=utf-8")
+    critical_count = int(df["critical"].sum())
+    critical_share = 100 * critical_count / len(df) if len(df) else 0
+    most_critical_app = summ.loc[summ["critical_pct"].idxmax()]
+    data_insights = [
+        f"تتضمن العينة {len(df):,} مراجعة من {len(summ)} تطبيقات؛ {critical_count:,} منها حرجة "
+        f"({critical_share:.1f}%) وفق تعريف نجمة أو نجمتين.",
+        f"أعلى نسبة شكاوى حرجة في العينة هي لدى {most_critical_app.app_name}: "
+        f"{most_critical_app.critical_pct:.1f}% من {int(most_critical_app.reviews)} مراجعة.",
+        "للبحث عن حل، ابدئي بقراءة نصوص المراجعات الحرجة المتكررة، وابحثي عن نمط مشترك قبل اقتراح تعديل أو تصعيد.",
+    ]
+    render_tab_summary(
+        data_insights,
+        "الجدول يعرض عينة حديثة متاحة من Google Play، والنصوص بلغتها الأصلية؛ لا تمثل بالضرورة جميع المستخدمين.",
+    )
 
 # ---- Complaint trend alerts -----------------------------------------------
 with t6:
@@ -951,3 +1269,23 @@ with t6:
         )
     else:
         st.success("لم يسجل أي تطبيق ارتفاعًا في الشكاوى الحرجة يبلغ حد التنبيه أو يتجاوزه.")
+    trend_insights = []
+    for _, row in comparisons.iterrows():
+        if row["Status"] == "Alert: complaints rising":
+            trend_insights.append(
+                f"{row['App']}: ارتفاع بمقدار {row['Change (percentage points)']:.1f} نقطة مئوية؛ "
+                "راجعي الشكاوى والإصدارات الأخيرة لهذا التطبيق."
+            )
+        elif row["Status"].startswith("Insufficient"):
+            trend_insights.append(f"{row['App']}: المراجعات غير كافية لمقارنة الفترتين؛ اجمعي بيانات أكثر قبل الحكم.")
+        elif row["Status"] == "Slight increase":
+            trend_insights.append(
+                f"{row['App']}: ارتفاع طفيف قدره {row['Change (percentage points)']:.1f} نقطة مئوية؛ "
+                "راقبي الفترة التالية ولا تعتبريه تنبيهًا مؤكدًا."
+            )
+    if not trend_insights:
+        trend_insights.append("لم يظهر ارتفاع يبلغ حد التنبيه في الفترات القابلة للمقارنة؛ تابعي المؤشر دوريًا.")
+    render_tab_summary(
+        trend_insights,
+        "تحتاج كل فترة إلى خمس مراجعات على الأقل، والتنبيه يبدأ عند زيادة 10 نقاط مئوية؛ المقارنة إشارة متابعة وليست إثباتًا إحصائيًا.",
+    )

@@ -1,7 +1,10 @@
-streamlit>=1.36
+streamlit>=1.45
 pandas
 numpy
 scikit-learn
 plotly
 google-play-scraper
 google-genai
+reportlab>=4.2
+arabic-reshaper>=3.0
+python-bidi>=0.6.6
